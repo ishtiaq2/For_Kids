@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turbo Track — Physics Racing Game</title>
+<style>
+  :root{
+    --asphalt:   #1B1D22;
+    --asphalt-2: #26292F;
+    --line:      #3A3E47;
+    --text-main: #F4F6FB;
+    --text-dim:  #9BA1AE;
+    --accent-red:#FF3B4E;
+    --accent-yel:#FFCE45;
+    --accent-grn:#37E29B;
+    --font-display: 'Rajdhani', system-ui, sans-serif;
+    --font-body: 'Nunito', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=Nunito:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap');
+  *{ box-sizing:border-box; }
+  body{ margin:0; background: var(--asphalt); color: var(--text-main); font-family: var(--font-body); }
+  header{ text-align:center; padding:20px 16px 6px; }
+  header h1{ font-family: var(--font-display); font-weight:700; letter-spacing:1px; font-size:clamp(28px,5vw,42px); margin:0; color: var(--accent-yel); }
+  header p{ color: var(--text-dim); margin:6px 0 0; }
+
+  .steps{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; max-width:960px; margin:14px auto 0; padding:0 16px;}
+  .step{ display:flex; align-items:center; gap:8px; background:var(--asphalt-2); border:1px solid var(--line); border-radius:999px; padding:7px 14px 7px 8px; font-size:13px; color:var(--text-dim);}
+  .step .icon{ width:26px;height:26px;border-radius:50%;background:var(--asphalt);display:flex;align-items:center;justify-content:center;font-size:14px;}
+  .step b{ color:var(--text-main); }
+
+  .layout{ display:grid; grid-template-columns:1fr 320px; gap:18px; max-width:1160px; margin:20px auto; padding:0 16px 40px; }
+  @media (max-width:860px){ .layout{ grid-template-columns:1fr; } }
+
+  .stage-wrap{ background:var(--asphalt-2); border:1px solid var(--line); border-radius:18px; padding:14px; }
+  #stage{ width:100%; height:440px; border-radius:12px; display:block; background:#2E323B; }
+  .controls{ display:grid; grid-template-columns: repeat(3,1fr); gap:8px; margin-top:12px; max-width:280px; margin-left:auto; margin-right:auto;}
+  .controls button{
+    font-family: var(--font-display); font-weight:700; font-size:18px;
+    border:none; border-radius:12px; padding:14px 0; cursor:pointer;
+    background: var(--asphalt); color: var(--text-main); border:1px solid var(--line);
+  }
+  .controls button:active{ transform: scale(0.94); }
+  #gasBtn{ grid-column:2; background: var(--accent-grn); color:#0B1026; }
+  #brakeBtn{ grid-column:1; }
+  #handbrakeBtn{ grid-column:3; }
+  #leftBtn{ grid-column:1; }
+  #rightBtn{ grid-column:3; }
+
+  .panel{ background:var(--asphalt-2); border:1px solid var(--line); border-radius:18px; padding:16px; margin-bottom:16px; }
+  .panel h2{ font-family: var(--font-display); font-size:16px; margin:0 0 10px; color: var(--accent-yel); letter-spacing:0.5px;}
+  .speedo{ font-family: var(--font-mono); font-size: 34px; color: var(--accent-grn); text-align:center; }
+  .speedo span{ font-size:14px; color:var(--text-dim); }
+  .console{ background:#101216; border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-family: var(--font-mono); font-size:12.5px; line-height:1.6; color: var(--accent-yel); min-height:110px; white-space:pre-wrap;}
+  .console .dim{ color: var(--text-dim); }
+  .console .red{ color: var(--accent-red); }
+  footer{ text-align:center; color:var(--text-dim); font-size:12px; padding-bottom:30px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏁 Turbo Track</h1>
+  <p>Friction, acceleration, and momentum — the real physics behind driving.</p>
+</header>
+
+<div class="steps">
+  <div class="step"><span class="icon">1️⃣</span> Hold <b>GAS</b> to accelerate</div>
+  <div class="step"><span class="icon">2️⃣</span> Use <b>◀ ▶</b> to steer while moving</div>
+  <div class="step"><span class="icon">3️⃣</span> Let go — <b>friction</b> slows you down on its own</div>
+  <div class="step"><span class="icon">4️⃣</span> Hit <b>BRAKE</b> to stop fast</div>
+</div>
+
+<div class="layout">
+  <div class="stage-wrap">
+    <svg id="stage" viewBox="0 0 700 440"></svg>
+    <div class="controls">
+      <button id="brakeBtn">🛑 BRAKE</button>
+      <button id="gasBtn">⛽ GAS</button>
+      <button id="handbrakeBtn">✋ DRIFT</button>
+      <button id="leftBtn">◀ LEFT</button>
+      <div></div>
+      <button id="rightBtn">RIGHT ▶</button>
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="panel">
+      <h2>SPEEDOMETER</h2>
+      <div class="speedo" id="speedo">0 <span>u/s</span></div>
+    </div>
+    <div class="panel">
+      <h2>🖥️ Physics Console</h2>
+      <div class="console" id="console">Press GAS to start moving…</div>
+    </div>
+  </div>
+</div>
+
+<footer>Open this file's source — look for STEP 1 → STEP 5 to change ACCELERATION, FRICTION, or TURN_RATE.</footer>
+
+<script>
+/* ================================================================
+   TURBO TRACK — physics-based driving
+   ================================================================ */
+
+// ----------------------------------------------------------------
+// STEP 1: THE PHYSICS CONSTANTS — the heart of the "feel" of the
+// car. Change any of these and reload to feel the difference.
+// ----------------------------------------------------------------
+const ACCELERATION   = 220;   // how hard the engine pushes, per second
+const BRAKE_POWER    = 420;   // how hard the brakes push back
+const FRICTION       = 90;    // natural slowdown when you let go of gas (rolling resistance)
+const MAX_SPEED      = 260;   // top speed, units per second
+const TURN_RATE      = 2.6;   // radians per second at full speed
+const STAGE_W = 700, STAGE_H = 440;
+
+// ----------------------------------------------------------------
+// STEP 2: CAR STATE — a real car is just a handful of numbers:
+// position, the direction it's facing, and how fast it's going.
+// ----------------------------------------------------------------
+let car = {
+  x: STAGE_W/2, y: STAGE_H/2,
+  heading: 0,     // radians; 0 = pointing right
+  speed: 0        // current speed, can be negative (reverse)
+};
+
+let input = { gas:false, brake:false, left:false, right:false, drift:false };
+
+// ----------------------------------------------------------------
+// STEP 3: THE PHYSICS TICK — this is where F = m·a shows up as
+// plain acceleration math (we treat mass as 1 for simplicity, so
+// acceleration and force are the same number here).
+// ----------------------------------------------------------------
+let lastTime = performance.now();
+function physicsTick(now){
+  const dt = Math.min((now - lastTime) / 1000, 0.05); // seconds since last frame
+  lastTime = now;
+
+  // --- acceleration from gas / brake ---
+  if (input.gas)   car.speed += ACCELERATION * dt;
+  if (input.brake) car.speed -= BRAKE_POWER * dt;
+
+  // --- friction: always pulls speed back toward zero ---
+  const frictionForce = FRICTION * dt;
+  if (car.speed > 0) car.speed = Math.max(0, car.speed - frictionForce);
+  if (car.speed < 0) car.speed = Math.min(0, car.speed + frictionForce);
+
+  car.speed = Math.max(-MAX_SPEED/2, Math.min(MAX_SPEED, car.speed));
+
+  // --- steering: only turns if the car is actually moving,
+  //     just like a real car can't turn while sitting still ---
+  const speedFactor = car.speed / MAX_SPEED;
+  const driftMultiplier = input.drift ? 1.8 : 1;
+  if (input.left)  car.heading -= TURN_RATE * dt * speedFactor * driftMultiplier;
+  if (input.right) car.heading += TURN_RATE * dt * speedFactor * driftMultiplier;
+
+  // --- move the car forward along the direction it's facing ---
+  car.x += Math.cos(car.heading) * car.speed * dt;
+  car.y += Math.sin(car.heading) * car.speed * dt;
+
+  // wrap around the edges of the track like classic arcade games
+  if (car.x < 0) car.x = STAGE_W;
+  if (car.x > STAGE_W) car.x = 0;
+  if (car.y < 0) car.y = STAGE_H;
+  if (car.y > STAGE_H) car.y = 0;
+
+  render();
+  updateConsole(frictionForce);
+  requestAnimationFrame(physicsTick);
+}
+
+// ----------------------------------------------------------------
+// STEP 4: DRAW — a checkered track background + the car as SVG.
+// ----------------------------------------------------------------
+const svg = document.getElementById('stage');
+
+function renderTrack(){
+  const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+  for (let i=0;i<10;i++){
+    for (let j=0;j<6;j++){
+      if ((i+j)%2===0) continue;
+      const r = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      r.setAttribute('x', i*70); r.setAttribute('y', j*74);
+      r.setAttribute('width',70); r.setAttribute('height',74);
+      r.setAttribute('fill', '#33373F');
+      g.appendChild(r);
+    }
+  }
+  svg.appendChild(g);
+}
+
+let carGroup = null;
+function render(){
+  if (carGroup) carGroup.remove();
+  carGroup = document.createElementNS('http://www.w3.org/2000/svg','g');
+  const deg = car.heading * (180/Math.PI);
+  carGroup.setAttribute('transform', `translate(${car.x},${car.y}) rotate(${deg})`);
+
+  const body = document.createElementNS('http://www.w3.org/2000/svg','rect');
+  body.setAttribute('x', -16); body.setAttribute('y', -9);
+  body.setAttribute('width', 32); body.setAttribute('height', 18);
+  body.setAttribute('rx', 5);
+  body.setAttribute('fill', Math.abs(car.speed) > 5 ? '#37E29B' : '#FFCE45');
+  carGroup.appendChild(body);
+
+  const nose = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+  nose.setAttribute('points','16,-6 24,0 16,6');
+  nose.setAttribute('fill', '#FF3B4E');
+  carGroup.appendChild(nose);
+
+  svg.appendChild(carGroup);
+}
+
+function updateConsole(frictionForce){
+  const el = document.getElementById('console');
+  el.innerHTML =
+`<span class="dim">acceleration</span> = ${input.gas ? ACCELERATION : (input.brake ? -BRAKE_POWER : 0)} u/s²
+<span class="red">friction</span>     = -${frictionForce.toFixed(1)} u/s (this frame)
+<span class="dim">speed</span>       = ${car.speed.toFixed(1)} u/s
+<span class="dim">heading</span>     = ${(car.heading*180/Math.PI).toFixed(0)}°`;
+  document.getElementById('speedo').innerHTML = `${Math.abs(car.speed).toFixed(0)} <span>u/s</span>`;
+}
+
+// ----------------------------------------------------------------
+// STEP 5: INPUT — buttons + arrow keys, held down (not just clicks)
+// ----------------------------------------------------------------
+function bindHold(id, key){
+  const btn = document.getElementById(id);
+  const set = (v) => input[key] = v;
+  btn.addEventListener('mousedown', () => set(true));
+  btn.addEventListener('mouseup', () => set(false));
+  btn.addEventListener('mouseleave', () => set(false));
+  btn.addEventListener('touchstart', (e)=>{ e.preventDefault(); set(true); });
+  btn.addEventListener('touchend', (e)=>{ e.preventDefault(); set(false); });
+}
+bindHold('gasBtn','gas');
+bindHold('brakeBtn','brake');
+bindHold('leftBtn','left');
+bindHold('rightBtn','right');
+bindHold('handbrakeBtn','drift');
+
+const keyMap = { ArrowUp:'gas', ArrowDown:'brake', ArrowLeft:'left', ArrowRight:'right', Shift:'drift' };
+window.addEventListener('keydown', e => { if (keyMap[e.key]) input[keyMap[e.key]] = true; });
+window.addEventListener('keyup',   e => { if (keyMap[e.key]) input[keyMap[e.key]] = false; });
+
+renderTrack();
+requestAnimationFrame(physicsTick);
+</script>
+</body>
+</html>

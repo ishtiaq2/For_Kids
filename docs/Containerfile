@@ -1,0 +1,36 @@
+# ================================================================
+# Kid Coding Lab — Rocky Linux 9 development container
+#
+# This builds a self-contained coding environment with Python, Java,
+# and basic web tooling. It runs inside Podman, completely separate
+# from the host computer — nothing installed here can touch or break
+# the parent's actual machine. Delete the container any time with
+# `podman rm` and rebuild it fresh in under a minute.
+# ================================================================
+
+FROM rockylinux:9
+
+# ---- STEP 1: system update + core tools ----
+RUN dnf -y update && dnf -y install \
+        python3 python3-pip \
+        java-17-openjdk java-17-openjdk-devel \
+        git nano vim-minimal \
+        which tar gzip unzip \
+        && dnf clean all
+
+# ---- STEP 2: a friendly working directory ----
+# Kid's project files will be mounted here from the host (see the
+# setup guide) so nothing is ever lost when the container is removed.
+WORKDIR /home/kidcoder/workspace
+
+# ---- STEP 3: a non-root user ----
+# Best practice, and doubles as a lesson: containers don't need to
+# run as an all-powerful "root" user to do everyday coding work.
+RUN useradd -m kidcoder && chown -R kidcoder /home/kidcoder
+USER kidcoder
+
+# ---- STEP 4: sane defaults ----
+ENV PYTHONUNBUFFERED=1
+ENV JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+
+CMD ["/bin/bash"]
